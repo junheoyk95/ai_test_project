@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 펀드추천 어시스턴트</title>
+  <style>
+    :root{--bg:#0f1419;--surface:#1a2332;--surface2:#243044;--border:#2d3f56;--text:#e8edf4;--muted:#8fa3bc;--accent:#3b82f6;--accent2:#10b981;--warn:#f59e0b;--danger:#ef4444}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:"Malgun Gothic",sans-serif;line-height:1.55}
+    .app{max-width:1100px;margin:0 auto;padding:1.5rem 1rem 3rem}
+    header{border-bottom:1px solid var(--border);padding-bottom:1rem;margin-bottom:1rem}
+    header h1{margin:0 0 .3rem;font-size:1.4rem}
+    header p{margin:0;color:var(--muted);font-size:.9rem}
+    .disclaimer{background:#1e2a3a;border:1px solid var(--border);border-left:4px solid var(--warn);padding:.75rem 1rem;border-radius:8px;font-size:.82rem;color:var(--muted);margin-bottom:1rem}
+    section{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:1rem}
+    section h2{margin:0 0 .75rem;font-size:1rem}
+    label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:.2rem}
+    input,select,textarea{width:100%;padding:.45rem .6rem;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:inherit}
+    textarea{min-height:70px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+    @media(max-width:700px){.grid{grid-template-columns:1fr}}
+    .checks{display:flex;flex-wrap:wrap;gap:.4rem 1rem;margin-top:.3rem}
+    .checks label{display:flex;align-items:center;gap:.3rem;color:var(--text);font-size:.88rem;margin:0}
+    .checks input{width:auto}
+    .btns{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.65rem}
+    button{font:inherit;cursor:pointer;border:none;border-radius:6px;padding:.45rem .9rem;font-weight:500}
+    .primary{background:var(--accent);color:#fff}
+    .secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+    .success{background:var(--accent2);color:#fff}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.85rem;margin-top:.5rem}
+    .card h3{margin:0 0 .4rem;font-size:.9rem;color:var(--accent)}
+    .card p{margin:0;font-size:.92rem;white-space:pre-wrap}
+    .chart-box{margin-top:1rem;padding:.85rem;border:1px solid var(--border);border-radius:8px;background:rgba(255,255,255,.03)}
+    .chart-box h4{margin:0 0 .75rem;font-size:.95rem;color:var(--accent)}
+    .chart-area{min-height:180px;display:flex;align-items:center;justify-content:center;background:var(--surface);border-radius:8px;padding:.75rem;}
+    .line-chart-svg{width:100%;height:220px}
+    .bar-chart{display:grid;gap:.5rem;margin-top:.5rem}
+    .bar-item{display:grid;grid-template-columns:52px 1fr 48px;gap:.5rem;align-items:center}
+    .bar-label{color:var(--muted);font-size:.82rem}
+    .bar-track{height:12px;background:var(--surface2);border-radius:999px;overflow:hidden}
+    .bar-fill{height:100%;border-radius:999px}
+    .bar-fill.up{background:var(--accent2)}
+    .bar-fill.down{background:var(--danger)}
+    .bar-value{font-size:.85rem;color:var(--text)}
+    .chart-placeholder{color:var(--muted);font-size:.9rem}
+    .rec{border-top:1px solid var(--border);padding-top:.65rem;margin-top:.65rem}
+    .rec ul{margin:.3rem 0 0;padding-left:1.1rem;font-size:.85rem;color:var(--muted)}
+    .status{font-size:.85rem;margin-top:.5rem;color:var(--muted)}
+    .status.err{color:var(--danger)}.status.ok{color:var(--accent2)}
+    .url{background:#0f1419;padding:.45rem;border-radius:6px;font-size:.78rem;word-break:break-all;margin:.3rem 0}
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:99;padding:1rem}
+    .modal-bg.show{display:flex}
+    .modal{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.2rem;max-width:400px;width:100%}
+    .chat-box{background:var(--bg);border:1px solid var(--border);border-radius:8px;min-height:200px;max-height:320px;overflow-y:auto;padding:.65rem;margin:.5rem 0}
+    .chat-msg{margin-bottom:.55rem;max-width:92%}
+    .chat-msg.user{margin-left:auto;background:#1e3a5f;padding:.45rem .65rem;border-radius:8px 8px 2px 8px;font-size:.88rem}
+    .chat-msg.assistant{background:var(--surface2);padding:.5rem .65rem;border-radius:8px 8px 8px 2px;font-size:.88rem;white-space:pre-wrap}
+    .chat-msg .role{font-size:.7rem;color:var(--muted);margin-bottom:.2rem}
+    .chat-hint{font-size:.8rem;color:var(--muted);margin:.35rem 0}
+    .quick-btns{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0}
+    .quick-btns button{font-size:.78rem;padding:.3rem .55rem;background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+    .chat-input-row{display:flex;gap:.4rem;margin-top:.5rem}
+    .chat-input-row input{flex:1}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>AI 펀드추천 어시스턴트</h1>
+    <p>변액보험 상담사용 — 멘트 · 기준가 엑셀 · 추천 근거 · 고객 전송</p>
+  </header>
+  <div class="disclaimer" id="disclaimer"></div>
+
+  <section>
+    <h2>0. 고객 조회</h2>
+    <div class="grid">
+      <div><label>증권번호</label><input id="secNumber" placeholder="예: 100000001"/></div>
+    </div>
+    <p class="chat-hint" id="sampleNumbers">사용 가능한 샘플 증권번호를 불러오는 중입니다...</p>
+    <div class="btns"><button class="primary" onclick="queryCustomer()">고객 정보 로드</button></div>
+  </section>
+
+  <section>
+    <h2>1. 고객·보유 정보</h2>
+    <div class="card">
+      <h3>가입 펀드 목록</h3>
+      <div id="holdingSummary">
+        <p class="chat-hint" style="margin:0">펀드 정보를 입력하면 목록이 표시됩니다.</p>
+      </div>
+    </div>
+    <div class="grid">
+      <div><label>보유 펀드</label><input id="holdingName" value="글로벌성장형"/></div>
+      <div><label>유형</label><input id="holdingType" value="주식형"/></div>
+      <div><label>수익률 1M (%)</label><input id="ret1m" type="number" value="-1.2"/></div>
+      <div><label>수익률 3M (%)</label><input id="ret3m" type="number" value="-2"/></div>
+    </div>
+    <div class="card">
+      <h3>보유 펀드 차트</h3>
+      <div class="grid">
+        <div>
+          <label>펀드 선택</label>
+          <select id="holdingSelect"></select>
+        </div>
+        <div>
+          <label>날짜 기준</label>
+          <div class="checks" id="basisControls">
+            <label><input type="radio" name="navBasis" value="daily" checked/> 일별</label>
+            <label><input type="radio" name="navBasis" value="weekly"/> 주별</label>
+            <label><input type="radio" name="navBasis" value="monthly"/> 월별</label>
+          </div>
+        </div>
+      </div>
+      <div class="chart-box">
+        <h4>기준가 추이</h4>
+        <div id="navChart" class="chart-area"><span class="chart-placeholder">펀드를 선택하면 기준가 그래프가 표시됩니다.</span></div>
+      </div>
+      <div class="chart-box">
+        <h4>수익률</h4>
+        <div id="returnChart" class="chart-area"><span class="chart-placeholder">펀드를 선택하면 수익률 그래프가 표시됩니다.</span></div>
+      </div>
+    </div>
+    <div style="margin-top:.6rem"><label>기준가 추이 요약</label><textarea id="navTrend">2월 중순 저점 이후 3월 소폭 반등</textarea></div>
+    <div style="margin-top:.6rem"><label>시장 요약</label><textarea id="market">미국 기술주 반등, 금리 안정 기대</textarea></div>
+  </section>
+
+  <section>
+    <h2>2. 상담 설정</h2>
+    <label>고객 성향</label>
+    <select id="risk"><option selected>안정형</option><option>중립형</option><option>공격형</option></select>
+    <label style="margin-top:.5rem">상담 목적</label>
+    <div class="checks" id="goals"></div>
+    <div class="btns"><button class="primary" onclick="genScript()">멘트 생성</button></div>
+    <div id="scriptOut"></div>
+  </section>
+
+  <section>
+    <h2>3. 펀드·자료</h2>
+    <div class="checks">
+      <label><input type="radio" name="mode" value="specified" checked/> 지정</label>
+      <label><input type="radio" name="mode" value="recommended"/> AI 추천</label>
+    </div>
+    <div style="margin-top:.5rem"><label>펀드명</label><input id="fundName" value="글로벌성장형"/></div>
+    <label style="margin-top:.5rem">기준가 기간</label>
+    <div class="checks" id="periods"></div>
+    <div class="btns">
+      <button class="primary" onclick="genRecs()">추천·근거 생성</button>
+      <button class="secondary" onclick="dlNav()">기준가 엑셀</button>
+      <button class="secondary" onclick="dlRat()">추천근거 엑셀</button>
+    </div>
+    <div id="recOut"></div>
+  </section>
+
+  <section>
+    <h2>4. AI 질문 (멘트·추천 이해하기)</h2>
+    <p class="chat-hint">생성된 멘트·추천이 어려울 때 질문하세요. 멘트 생성 후 질문하면 더 정확히 답합니다.</p>
+    <div class="quick-btns">
+      <button type="button" onclick="quickAsk('생성된 상담 멘트를 쉽게 설명해 주세요')">멘트 쉽게 설명</button>
+      <button type="button" onclick="quickAsk('고객에게 실제로 어떻게 말하면 좋을까요?')">고객에게 말하는 법</button>
+      <button type="button" onclick="quickAsk('추천 펀드와 판단 근거가 무슨 뜻인가요?')">추천·근거 설명</button>
+      <button type="button" onclick="quickAsk('③ 상담 멘트에 붙은 [목적] 태그는 무엇인가요?')">목적 태그 설명</button>
+    </div>
+    <div class="chat-box" id="chatBox"></div>
+    <div class="chat-input-row">
+      <input id="askInput" placeholder="예: 평균매입이 무슨 뜻인가요? / 이 문장을 더 쉽게 말해 주세요" onkeydown="if(event.key==='Enter')askAi()"/>
+      <button class="primary" onclick="askAi()" id="askBtn">질문</button>
+    </div>
+    <p class="chat-hint" id="askDisclaimer"></p>
+  </section>
+
+  <section>
+    <h2>5. 고객 전송</h2>
+    <div class="grid">
+      <div><label>휴대폰</label><input id="phone" value="01012345678"/></div>
+      <div><label>이메일</label><input id="email" value="sos100izt@gmail.com"/></div>
+    </div>
+    <div class="grid" style="margin-top:.6rem">
+      <div><label>채널</label><select id="channel"><option value="email">이메일 첨부</option></select></div>
+    </div>
+    <div class="btns">
+      <button class="success" onclick="openModal()">고객에게 보내기</button>
+      <button class="secondary" onclick="copyUrls()">링크 복사</button>
+    </div>
+    <div id="urls"></div>
+    <p class="status" id="status"></p>
+  </section>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3>전송 확인</h3>
+    <p id="modalPhone"></p>
+    <div class="btns">
+      <button class="secondary" onclick="closeModal()">취소</button>
+      <button class="success" onclick="send()">확인·전송</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const GOALS=["시장설명","펀드흐름","불안완화","리밸런싱","장기투자유도"];
+const PERIODS=["1M","3M","6M"];
+let fileIds=[], shareUrls=[], lastScript=null, lastRecs=null, chatHistory=[];
+let currentHoldings=[];
+const selGoals=new Set(["불안완화","장기투자유도"]);
+const selPeriods=new Set(["1M","3M","6M"]);
+
+document.getElementById("goals").innerHTML=GOALS.map(g=>`<label><input type="checkbox" ${selGoals.has(g)?"checked":""} onchange="toggleGoal('${g}',this)"/> ${g}</label>`).join("");
+document.getElementById("periods").innerHTML=PERIODS.map(p=>`<label><input type="checkbox" checked onchange="togglePeriod('${p}',this)"/> ${p}</label>`).join("");
+
+fetch("/api/disclaimer").then(r=>r.json()).then(d=>{document.getElementById("disclaimer").textContent=d.disclaimer;});
+fetch("/api/customer/list-sec-numbers")
+  .then(r=>r.json())
+  .then(data=>{
+    const el=document.getElementById("sampleNumbers");
+    if (data.sec_numbers && data.sec_numbers.length) {
+      el.textContent = `사용 가능한 샘플 증권번호: ${data.sec_numbers.join(" , ")}`;
+    } else {
+      el.textContent = "사용 가능한 샘플 증권번호가 없습니다.";
+    }
+  })
+  .catch(()=>{
+    document.getElementById("sampleNumbers").textContent = "샘플 증권번호를 불러오지 못했습니다.";
+  });
+document.getElementById("askDisclaimer").textContent="※ 멘트 이해 도움용이며, 새로운 투자 권유가 아닙니다.";
+renderChat();
+const defaultHolding = { name: holdingName.value, type: holdingType.value, weight_pct: 60, returns: {"1m": -1.2, "3m": -2.0, "6m": 3.5, "1y": 8.2} };
+renderHoldingSummary([defaultHolding]);
+populateHoldingSelect([defaultHolding]);
+renderReturnChart(defaultHolding);
+loadNavSeries();
+document.getElementById("holdingName").addEventListener("input", () => renderHoldingSummary([{ name: holdingName.value, type: holdingType.value, weight_pct: 60 }]));
+document.getElementById("holdingType").addEventListener("input", () => renderHoldingSummary([{ name: holdingName.value, type: holdingType.value, weight_pct: 60 }]));
+document.getElementById("holdingSelect").addEventListener("change", () => {
+  const idx = document.getElementById("holdingSelect").selectedIndex;
+  const holding = currentHoldings[idx];
+  if (holding) {
+    holdingName.value = holding.name || "";
+    holdingType.value = holding.type || "";
+    renderReturnChart(holding);
+    loadNavSeries();
+  }
+});
+document.querySelectorAll('input[name="navBasis"]').forEach((el) => {
+  el.addEventListener("change", loadNavSeries);
+});
+
+function populateHoldingSelect(holdings){
+  const select = document.getElementById("holdingSelect");
+  currentHoldings = holdings || [];
+  select.innerHTML = currentHoldings.map((h,index) => `<option value="${index}">${esc(h.name||"미입력 펀드")} (${esc(h.type||"유형 없음")})</option>`).join("");
+  if(currentHoldings.length){
+    select.selectedIndex = 0;
+  }
+  select.onchange = () => {
+    const idx = select.selectedIndex;
+    const holding = currentHoldings[idx] || currentHoldings[0];
+    if (holding) {
+      renderReturnChart(holding);
+      loadNavSeries();
+    }
+  };
+}
+
+function getSelectedBasis(){
+  const checked = document.querySelector('input[name="navBasis"]:checked');
+  return checked ? checked.value : "daily";
+}
+
+async function loadNavSeries(){
+  const select = document.getElementById("holdingSelect");
+  const idx = select.selectedIndex;
+  const holding = currentHoldings[idx];
+  if(!holding || !holding.name){
+    document.getElementById("navChart").innerHTML = '<span class="chart-placeholder">선택된 펀드가 없습니다.</span>';
+    return;
+  }
+  const freq = getSelectedBasis();
+  try{
+    const res = await fetch(`/api/nav-series?fund_name=${encodeURIComponent(holding.name)}&period=6M&frequency=${freq}`);
+    const text = await res.text();
+    if(!res.ok){
+      throw new Error(`${res.status} ${res.statusText}: ${text}`);
+    }
+    const data = JSON.parse(text || "{}");
+    renderNavChart(data.points || []);
+  }catch(e){
+    console.error("loadNavSeries error", e);
+    document.getElementById("navChart").innerHTML = `<span class="chart-placeholder">기준가 데이터를 불러오지 못했습니다. (${esc(e.message)})</span>`;
+  }
+}
+
+function renderNavChart(points){
+  const container = document.getElementById("navChart");
+  if(!points || !points.length){
+    container.innerHTML = '<span class="chart-placeholder">차트 데이터가 없습니다.</span>';
+    return;
+  }
+  const navs = points.map(p=>p.nav);
+  const dates = points.map(p=>p.date);
+  const minNav = Math.min(...navs);
+  const maxNav = Math.max(...navs);
+  const yRange = maxNav - minNav || 1;
+  const denom = points.length > 1 ? points.length - 1 : 1;
+  const coords = points.map((p,idx)=>`${(idx/denom)*100},${100-((p.nav-minNav)/yRange)*90}`).join(" ");
+  container.innerHTML = `
+    <svg class="line-chart-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <polyline fill="none" stroke="#3b82f6" stroke-width="1.5" points="${coords}" />
+      ${navs.map((nav,idx)=>`<circle cx="${(idx/denom)*100}" cy="${100-((nav-minNav)/yRange)*90}" r="1.2" fill="#3b82f6"/>`).join("")}
+    </svg>
+    <div style="margin-top:.65rem;font-size:.85rem;color:var(--muted);">${dates[0]} ~ ${dates[dates.length-1]}</div>
+  `;
+}
+
+function renderReturnChart(holding){
+  const container = document.getElementById("returnChart");
+  const returns = holding.returns || {};
+  const periods = ["1m","3m","6m","1y"];
+  container.innerHTML = `
+    <div class="bar-chart">
+      ${periods.map(period=>{
+        const value = returns[period];
+        const width = value == null ? 0 : Math.min(Math.abs(value) * 6, 100);
+        const positive = value != null && value >= 0;
+        return `
+          <div class="bar-item">
+            <span class="bar-label">${period.toUpperCase()}</span>
+            <div class="bar-track"><div class="bar-fill ${positive?"up":"down"}" style="width:${width}%;"></div></div>
+            <span class="bar-value">${value==null?"-":(value>0?"+":"")+value+"%"}</span>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function esc(s){const d=document.createElement("div");d.textContent=s;return d.innerHTML;}
+function renderChat(){
+  const box=document.getElementById("chatBox");
+  if(!chatHistory.length){box.innerHTML='<p class="chat-hint" style="margin:0">질문을 입력하거나 위 빠른 질문을 눌러 보세요.</p>';return;}
+  box.innerHTML=chatHistory.map(m=>`<div class="chat-msg ${m.role}"><div class="role">${m.role==="user"?"나":"AI"}</div>${esc(m.content)}</div>`).join("");
+  box.scrollTop=box.scrollHeight;
+}
+function renderHoldingSummary(holdings){
+  const summary = document.getElementById("holdingSummary");
+  if (!holdings || holdings.length === 0) {
+    summary.innerHTML = '<p class="chat-hint" style="margin:0">가입한 펀드 정보가 없습니다.</p>';
+    return;
+  }
+  summary.innerHTML = `
+    <ul style="margin:.5rem 0 0;padding-left:1.2rem;">
+      ${holdings
+        .map(
+          (h) =>
+            `<li>${esc(h.name || "이름 없음")} · ${esc(h.type || "유형 없음")} · 비중 ${
+              h.weight_pct != null ? h.weight_pct : 0
+            }%</li>`
+        )
+        .join("")}
+    </ul>`;
+}
+function quickAsk(q){document.getElementById("askInput").value=q;askAi();}
+async function askAi(){
+  const input=document.getElementById("askInput");
+  const q=input.value.trim();
+  if(!q){setStatus("질문을 입력하세요.",false);return;}
+  const btn=document.getElementById("askBtn");
+  btn.disabled=true;
+  chatHistory.push({role:"user",content:q});
+  renderChat();
+  input.value="";
+  try{
+    const body={question:q,consultation_input:payload(),script:lastScript,recommendations:lastRecs,history:chatHistory.slice(0,-1)};
+    const res=await post("/api/ask",body);
+    chatHistory.push({role:"assistant",content:res.answer+(res.disclaimer?"\n\n"+res.disclaimer:"")});
+    renderChat();
+    setStatus("답변 완료",true);
+  }catch(e){
+    chatHistory.pop();
+    renderChat();
+    setStatus(e.message,false);
+  }finally{btn.disabled=false;}
+}
+renderChat();
+
+function toggleGoal(g,el){el.checked?selGoals.add(g):selGoals.delete(g);}
+function togglePeriod(p,el){el.checked?selPeriods.add(p):selPeriods.delete(p);}
+
+function payload(){
+  const mode=document.querySelector('input[name="mode"]:checked').value;
+  return {
+    holdings:[{name:holdingName.value,type:holdingType.value,weight_pct:60}],
+    returns:{"1m":+ret1m.value||null,"3m":+ret3m.value||null},
+    nav_trend_text:navTrend.value,
+    market_data:market.value,
+    risk_profile:risk.value,
+    consultation_goals:[...selGoals],
+    fund_mode:mode,
+    funds:[{code:"",name:fundName.value}],
+    nav_periods:[...selPeriods],
+    nav_series:{},
+    customer_phone:phone.value.replace(/-/g,""),    customer_email:email.value,    send_channel:channel.value
+  };
+}
+
+function formatErr(detail){
+  if(typeof detail==="string")return detail;
+  if(Array.isArray(detail))return detail.map(x=>typeof x==="object"?(x.msg||JSON.stringify(x)):String(x)).join("; ");
+  return detail?String(detail):"요청 실패";
+}
+async function post(path, body, blob){
+  const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(formatErr(e.detail)||r.statusText);}
+  if(blob)return r.blob();
+  return r.json();
+}
+
+async function queryCustomer(){
+  const secNum=document.getElementById("secNumber").value.trim();
+  if(!secNum){setStatus("증권번호를 입력하세요.",false);return;}
+  try{
+    const res=await post("/api/customer/query",{sec_number:secNum});
+    const cust=res.customer;
+    if (cust.holdings && cust.holdings.length) {
+      holdingName.value=cust.holdings[0]?.name||"";
+      holdingType.value=cust.holdings[0]?.type||"";
+      populateHoldingSelect(cust.holdings);
+      renderReturnChart(cust.holdings[0]);
+      loadNavSeries();
+    } else {
+      populateHoldingSelect([]);
+    }
+    ret1m.value=cust.returns?.["1m"]||"";
+    ret3m.value=cust.returns?.["3m"]||"";
+    navTrend.value=cust.nav_trend_text;
+    market.value=cust.market_data;
+    risk.value=cust.risk_profile;
+    phone.value=cust.contact_phone;
+    email.value=cust.contact_email;
+    renderHoldingSummary(cust.holdings);
+    setStatus(`고객 정보 로드: ${cust.name} (${cust.sec_number})`,true);
+  }catch(e){setStatus(e.message,false);}
+}
+
+function setStatus(msg,ok){const s=document.getElementById("status");s.textContent=msg;s.className="status "+(ok?"ok":"err");}
+
+async function genScript(){
+  try{
+    const d=await post("/api/generate/script",payload());
+    lastScript=d;
+    const goalsLabel=[...selGoals].join(", ")||"(미선택)";
+    document.getElementById("scriptOut").innerHTML=`
+      <p class="status ok" style="margin-bottom:.5rem">반영된 상담 목적: ${goalsLabel}</p>
+      <div class="card"><h3>① 시장 요약</h3><p>${d.market_summary}</p></div>
+      <div class="card"><h3>② 고객 맞춤</h3><p>${d.customer_explanation}</p></div>
+      <div class="card"><h3>③ 상담 멘트 (${risk.value})</h3><p>${d.consultation_script.replace(/\n/g,"<br>")}</p></div>`;
+    setStatus("멘트 생성 완료",true);
+  }catch(e){setStatus(e.message,false);}
+}
+
+async function genRecs(){
+  try{
+    const d=await post("/api/generate/recommendations",payload());
+    lastRecs=d;
+    document.getElementById("recOut").innerHTML=d.recommendations.map(r=>`
+      <div class="rec"><strong>${r.rank}. ${r.fund_name}</strong> (${r.fund_type})<p>${r.summary}</p>
+      <ul>${r.rationale.map(x=>`<li>[${x.category}] ${x.text}</li>`).join("")}</ul></div>`).join("");
+    if(document.querySelector('input[name="mode"]:checked').value==="recommended"&&d.recommendations[0])
+      fundName.value=d.recommendations[0].fund_name;
+    setStatus("추천 생성 완료",true);
+  }catch(e){setStatus(e.message,false);}
+}
+
+async function dlNav(){
+  try{
+    const p=payload();
+    const blob=await post("/api/export/nav-trend/download",p,true);
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`nav_${fundName.value}.xlsx`;a.click();
+    const meta=await post("/api/export/nav-trend",p);
+    fileIds.push(meta.file_id);shareUrls.push(meta.download_url);
+    renderUrls();setStatus("기준가 엑셀 저장됨",true);
+  }catch(e){setStatus(e.message,false);}
+}
+
+async function dlRat(){
+  try{
+    const p=payload();
+    const blob=await post("/api/export/recommendation-rationale/download",p,true);
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="recommendation.xlsx";a.click();
+    const meta=await post("/api/export/recommendation-rationale",p);
+    fileIds.push(meta.file_id);shareUrls.push(meta.download_url);
+    renderUrls();setStatus("추천근거 엑셀 저장됨",true);
+  }catch(e){setStatus(e.message,false);}
+}
+
+function renderUrls(){document.getElementById("urls").innerHTML=shareUrls.map(u=>`<div class="url">${u}</div>`).join("");}
+function copyUrls(){navigator.clipboard?.writeText(shareUrls.join("\n"));setStatus("링크 복사됨",true);}
+function openModal(){
+  if(channel.value === "email"){
+    document.getElementById("modalPhone").textContent=`이메일: ${email.value}`;
+  } else {
+    document.getElementById("modalPhone").textContent="수동 공유 링크를 생성합니다. 복사하여 고객에게 전달하세요.";
+  }
+  document.getElementById("modal").classList.add("show");
+}
+function closeModal(){document.getElementById("modal").classList.remove("show");}
+
+async function send(){
+  try{
+    const res=await post("/api/send-to-customer",{
+      customer_phone:phone.value.replace(/-/g,""),
+      customer_email:email.value,
+      file_ids:fileIds,
+      send_channel:channel.value,
+      consultation_input:payload(),
+    });
+    shareUrls=res.urls||shareUrls;renderUrls();setStatus(res.message,true);closeModal();
+  }catch(e){setStatus(e.message,false);}
+}
+</script>
+</body>
+</html>
