@@ -7,11 +7,21 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
+from app.database import Base, SessionLocal, engine
 from app.routers import router
 
 STATIC_DIR = Path(__file__).parent / "static"
 
 logging.basicConfig(level=logging.INFO)
+
+
+def _init_db() -> None:
+    import app.db_models  # noqa: F401 — side-effect: register ORM models
+    Base.metadata.create_all(bind=engine)
+    from app.services.db_seed import seed
+    with SessionLocal() as db:
+        seed(db)
+
 
 app = FastAPI(
     title="AI 펀드추천 어시스턴트",
@@ -34,6 +44,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+_init_db()
 
 app.include_router(router)
 

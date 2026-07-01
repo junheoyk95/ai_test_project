@@ -10,7 +10,7 @@ ConsultationGoal = Literal[
     "시장설명", "펀드흐름", "불안완화", "리밸런싱", "장기투자유도"
 ]
 RationaleCategory = Literal[
-    "market", "profile", "holdings", "risk_fit", "caveat"
+    "market", "profile", "holdings", "risk_fit", "caveat", "news"
 ]
 
 
@@ -66,6 +66,7 @@ class ScriptOutput(BaseModel):
 class RationaleItem(BaseModel):
     category: RationaleCategory
     text: str
+    source_url: str = ""
 
 
 class Recommendation(BaseModel):

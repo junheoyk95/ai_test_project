@@ -148,20 +148,71 @@ def _mock_answer(req: AskRequest, context: str) -> str:
         )
 
     if not parts:
-        parts.append(
-            f"질문하신 「{q[:100]}」에 대해, 현재 생성된 자료 기준으로 설명드리면:"
-        )
-        if script:
+        matched = _search_relevant_sentences(q, script, recs)
+        if matched:
+            parts.append(f"질문하신 「{q[:100]}」와 관련해 현재 생성된 자료에서 찾은 내용입니다:")
+            parts.extend(f"· {s}" for s in matched)
+        else:
             parts.append(
-                "· ①②③은 각각 시장·고객 펀드·실제 상담 멘트 역할입니다.\n"
-                "· 어려운 표현이 있으면 해당 문장을 복사해 다시 질문해 주세요. (예: '평균매입이 뭐예요?')"
-            )
-        if recs and recs.recommendations:
-            parts.append(
-                f"· 추천 {len(recs.recommendations)}개는 참고 후보이며, 매수 지시가 아닙니다."
+                f"질문하신 「{q[:100]}」에 대한 내용은 현재 생성된 멘트·추천 자료에서 직접 찾지 못했습니다. "
+                "질문에 포함된 단어를 멘트·근거에서 쓰인 표현과 비슷하게 바꿔 다시 질문해 주시거나, "
+                "OpenAI API 키를 설정하면 자유로운 질문에도 답변할 수 있습니다."
             )
 
     return "\n\n".join(parts)
+
+
+_STOPWORDS = {
+    "이게", "그게", "저게", "이거", "그거", "저거", "그리고", "그래서", "그런데",
+    "있나요", "있어요", "있습니까", "무엇", "무슨", "어떤", "어떻게", "왜",
+    "인가요", "인가", "는지", "은지", "해주세요", "해줘", "주세요", "설명",
+}
+
+
+def _extract_keywords(question: str) -> list[str]:
+    tokens = re.findall(r"[가-힣A-Za-z0-9%]+", question)
+    return [t for t in tokens if len(t) >= 2 and t not in _STOPWORDS]
+
+
+def _split_sentences(text: str) -> list[str]:
+    return [s.strip() for s in re.split(r"(?<=[.!?다요])\s+|\n+", text) if s.strip()]
+
+
+def _search_relevant_sentences(
+    question: str, script, recs, limit: int = 3
+) -> list[str]:
+    keywords = _extract_keywords(question)
+    if not keywords:
+        return []
+
+    candidates: list[str] = []
+    if script:
+        candidates += _split_sentences(script.market_summary)
+        candidates += _split_sentences(script.customer_explanation)
+        candidates += _split_sentences(script.consultation_script)
+    if recs:
+        for r in recs.recommendations:
+            candidates.append(f"{r.fund_name}({r.fund_type}): {r.summary}")
+            for item in r.rationale:
+                candidates.append(item.text)
+
+    scored = []
+    for sentence in candidates:
+        score = sum(1 for kw in keywords if kw in sentence)
+        if score > 0:
+            scored.append((score, sentence))
+    scored.sort(key=lambda x: x[0], reverse=True)
+
+    seen: set[str] = set()
+    results: list[str] = []
+    for _, sentence in scored:
+        if sentence in seen:
+            continue
+        seen.add(sentence)
+        results.append(sentence)
+        if len(results) >= limit:
+            break
+    return results
 
 
 async def answer_question(req: AskRequest) -> AskResponse:

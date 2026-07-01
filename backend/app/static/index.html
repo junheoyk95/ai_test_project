@@ -34,7 +34,7 @@
     .chart-box{margin-top:1rem;padding:.85rem;border:1px solid var(--border);border-radius:8px;background:rgba(255,255,255,.03)}
     .chart-box h4{margin:0 0 .75rem;font-size:.95rem;color:var(--accent)}
     .chart-area{min-height:180px;display:flex;align-items:center;justify-content:center;background:var(--surface);border-radius:8px;padding:.75rem;}
-    .line-chart-svg{width:100%;height:220px}
+    .line-chart-svg{width:100%;height:260px}
     .bar-chart{display:grid;gap:.5rem;margin-top:.5rem}
     .bar-item{display:grid;grid-template-columns:52px 1fr 48px;gap:.5rem;align-items:center}
     .bar-label{color:var(--muted);font-size:.82rem}
@@ -75,7 +75,7 @@
   <section>
     <h2>0. 고객 조회</h2>
     <div class="grid">
-      <div><label>증권번호</label><input id="secNumber" placeholder="예: 100000001"/></div>
+      <div><label>증권번호</label><input id="secNumber" placeholder="예: 100000001" value="100000001"/></div>
     </div>
     <p class="chat-hint" id="sampleNumbers">사용 가능한 샘플 증권번호를 불러오는 중입니다...</p>
     <div class="btns"><button class="primary" onclick="queryCustomer()">고객 정보 로드</button></div>
@@ -105,8 +105,7 @@
         <div>
           <label>날짜 기준</label>
           <div class="checks" id="basisControls">
-            <label><input type="radio" name="navBasis" value="daily" checked/> 일별</label>
-            <label><input type="radio" name="navBasis" value="weekly"/> 주별</label>
+            <label><input type="radio" name="navBasis" value="weekly" checked/> 주별</label>
             <label><input type="radio" name="navBasis" value="monthly"/> 월별</label>
           </div>
         </div>
@@ -136,11 +135,7 @@
 
   <section>
     <h2>3. 펀드·자료</h2>
-    <div class="checks">
-      <label><input type="radio" name="mode" value="specified" checked/> 지정</label>
-      <label><input type="radio" name="mode" value="recommended"/> AI 추천</label>
-    </div>
-    <div style="margin-top:.5rem"><label>펀드명</label><input id="fundName" value="글로벌성장형"/></div>
+    <div style="margin-top:.5rem"><label>기준가 조회 펀드명</label><select id="fundName"></select></div>
     <label style="margin-top:.5rem">기준가 기간</label>
     <div class="checks" id="periods"></div>
     <div class="btns">
@@ -208,6 +203,25 @@ const selPeriods=new Set(["1M","3M","6M"]);
 document.getElementById("goals").innerHTML=GOALS.map(g=>`<label><input type="checkbox" ${selGoals.has(g)?"checked":""} onchange="toggleGoal('${g}',this)"/> ${g}</label>`).join("");
 document.getElementById("periods").innerHTML=PERIODS.map(p=>`<label><input type="checkbox" checked onchange="togglePeriod('${p}',this)"/> ${p}</label>`).join("");
 
+function setFundOptions(names, selected){
+  const el=document.getElementById("fundName");
+  el.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  if(selected){ setFundNameValue(selected); }
+}
+function setFundNameValue(name){
+  const el=document.getElementById("fundName");
+  if(!name) return;
+  const exists=[...el.options].some(o=>o.value===name);
+  if(!exists){
+    const opt=document.createElement("option");
+    opt.value=name; opt.textContent=name;
+    el.appendChild(opt);
+  }
+  el.value=name;
+}
+fetch("/api/funds").then(r=>r.json()).then(d=>setFundOptions(d.fund_names||[],"글로벌성장형"))
+  .catch(()=>setFundOptions(["글로벌성장형"],"글로벌성장형"));
+
 fetch("/api/disclaimer").then(r=>r.json()).then(d=>{document.getElementById("disclaimer").textContent=d.disclaimer;});
 fetch("/api/customer/list-sec-numbers")
   .then(r=>r.json())
@@ -229,6 +243,7 @@ renderHoldingSummary([defaultHolding]);
 populateHoldingSelect([defaultHolding]);
 renderReturnChart(defaultHolding);
 loadNavSeries();
+queryCustomer();
 document.getElementById("holdingName").addEventListener("input", () => renderHoldingSummary([{ name: holdingName.value, type: holdingType.value, weight_pct: 60 }]));
 document.getElementById("holdingType").addEventListener("input", () => renderHoldingSummary([{ name: holdingName.value, type: holdingType.value, weight_pct: 60 }]));
 document.getElementById("holdingSelect").addEventListener("change", () => {
@@ -264,7 +279,7 @@ function populateHoldingSelect(holdings){
 
 function getSelectedBasis(){
   const checked = document.querySelector('input[name="navBasis"]:checked');
-  return checked ? checked.value : "daily";
+  return checked ? checked.value : "weekly";
 }
 
 async function loadNavSeries(){
@@ -300,15 +315,44 @@ function renderNavChart(points){
   const dates = points.map(p=>p.date);
   const minNav = Math.min(...navs);
   const maxNav = Math.max(...navs);
-  const yRange = maxNav - minNav || 1;
+  const yRange = (maxNav - minNav) || 1;
+
+  const width = 600, height = 260;
+  const padLeft = 56, padRight = 12, padTop = 14, padBottom = 32;
+  const plotW = width - padLeft - padRight;
+  const plotH = height - padTop - padBottom;
   const denom = points.length > 1 ? points.length - 1 : 1;
-  const coords = points.map((p,idx)=>`${(idx/denom)*100},${100-((p.nav-minNav)/yRange)*90}`).join(" ");
+
+  const xAt = idx => padLeft + (idx/denom) * plotW;
+  const yAt = nav => padTop + (1 - (nav - minNav) / yRange) * plotH;
+
+  const linePoints = points.map((p,idx)=>`${xAt(idx)},${yAt(p.nav)}`).join(" ");
+  const dots = points.map((p,idx)=>`<circle cx="${xAt(idx)}" cy="${yAt(p.nav)}" r="2" fill="#3b82f6"/>`).join("");
+
+  const tickCount = 4;
+  const yTicks = Array.from({length: tickCount+1}, (_,i)=>{
+    const nav = minNav + (yRange * i / tickCount);
+    const y = yAt(nav);
+    return `<text x="${padLeft-8}" y="${y+3}" text-anchor="end" font-size="10" fill="var(--muted)">${nav.toFixed(0)}</text>
+            <line x1="${padLeft}" y1="${y}" x2="${width-padRight}" y2="${y}" stroke="var(--border)" stroke-width="0.5"/>`;
+  }).join("");
+
+  const xTickCount = Math.min(6, points.length);
+  const xStep = Math.max(1, Math.round(denom / Math.max(xTickCount - 1, 1)));
+  const xIdxs = [];
+  for(let idx=0; idx<points.length; idx+=xStep) xIdxs.push(idx);
+  if(xIdxs[xIdxs.length-1] !== points.length-1) xIdxs.push(points.length-1);
+  const xLabels = xIdxs.map(idx=>`<text x="${xAt(idx)}" y="${height-padBottom+18}" text-anchor="middle" font-size="10" fill="var(--muted)">${dates[idx]}</text>`).join("");
+
   container.innerHTML = `
-    <svg class="line-chart-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-      <polyline fill="none" stroke="#3b82f6" stroke-width="1.5" points="${coords}" />
-      ${navs.map((nav,idx)=>`<circle cx="${(idx/denom)*100}" cy="${100-((nav-minNav)/yRange)*90}" r="1.2" fill="#3b82f6"/>`).join("")}
+    <svg class="line-chart-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+      <line x1="${padLeft}" y1="${padTop}" x2="${padLeft}" y2="${height-padBottom}" stroke="var(--border)" stroke-width="1"/>
+      <line x1="${padLeft}" y1="${height-padBottom}" x2="${width-padRight}" y2="${height-padBottom}" stroke="var(--border)" stroke-width="1"/>
+      ${yTicks}
+      <polyline fill="none" stroke="#3b82f6" stroke-width="1.5" points="${linePoints}" />
+      ${dots}
+      ${xLabels}
     </svg>
-    <div style="margin-top:.65rem;font-size:.85rem;color:var(--muted);">${dates[0]} ~ ${dates[dates.length-1]}</div>
   `;
 }
 
@@ -387,7 +431,6 @@ function toggleGoal(g,el){el.checked?selGoals.add(g):selGoals.delete(g);}
 function togglePeriod(p,el){el.checked?selPeriods.add(p):selPeriods.delete(p);}
 
 function payload(){
-  const mode=document.querySelector('input[name="mode"]:checked').value;
   return {
     holdings:[{name:holdingName.value,type:holdingType.value,weight_pct:60}],
     returns:{"1m":+ret1m.value||null,"3m":+ret3m.value||null},
@@ -395,7 +438,7 @@ function payload(){
     market_data:market.value,
     risk_profile:risk.value,
     consultation_goals:[...selGoals],
-    fund_mode:mode,
+    fund_mode:"recommended",
     funds:[{code:"",name:fundName.value}],
     nav_periods:[...selPeriods],
     nav_series:{},
@@ -465,8 +508,8 @@ async function genRecs(){
     document.getElementById("recOut").innerHTML=d.recommendations.map(r=>`
       <div class="rec"><strong>${r.rank}. ${r.fund_name}</strong> (${r.fund_type})<p>${r.summary}</p>
       <ul>${r.rationale.map(x=>`<li>[${x.category}] ${x.text}</li>`).join("")}</ul></div>`).join("");
-    if(document.querySelector('input[name="mode"]:checked').value==="recommended"&&d.recommendations[0])
-      fundName.value=d.recommendations[0].fund_name;
+    if(d.recommendations[0])
+      setFundNameValue(d.recommendations[0].fund_name);
     setStatus("추천 생성 완료",true);
   }catch(e){setStatus(e.message,false);}
 }
